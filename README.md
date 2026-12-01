@@ -7,7 +7,7 @@ Local-first RAG **retrieval engine** built as a plugin for agentic environments 
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 [![MCP](https://img.shields.io/badge/MCP-2.x-green.svg)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-51%20passing-brightgreen.svg)](#testing)
+[![Tests](https://img.shields.io/badge/tests-59%20passing-brightgreen.svg)](#testing)
 
 ## Why
 
@@ -23,12 +23,13 @@ Everything runs locally. No cloud APIs, no data leaves your machine.
 
 | Area | Details |
 |------|---------|
-| **MCP-native** | 5 tools + 3 resources, works with opencode, Claude Desktop, any MCP client |
+| **MCP-native** | 6 tools + 3 resources, works with opencode, Claude Desktop, any MCP client |
 | **Instruction-aware embeddings** | Qwen3-Embedding with separate document/query prefixes |
-| **Pluggable backends** | Embedding registry: local GGUF, SentenceTransformers, OpenAI, Cohere |
 | **Local vector DB** | Qdrant in-process/file persistence, cosine similarity |
 | **Sandboxed ingestion** | Relative paths only; rejects absolute paths, `..`, null bytes |
-| **Metadata filtering** | Filter search by `document_id`, `file_type`, `source` |
+| **Metadata filtering** | Filter search by `source_document`, `file_type`, `source_file` |
+| **Reranking** | Optional overlap-aware reranker (local, offline) — fetches top-k × candidates, reorders by relevance |
+| **Accuracy evaluation** | Query fixtures → precision@k / recall@k / MRR via CLI and MCP tool |
 | **ABC everywhere** | Converter, chunker, embeddings, vector store, reranker, LLM all swappable |
 
 ## Quick Start
@@ -96,6 +97,7 @@ PYTHONPATH=src python -m rag.cli serve
 | Tool | Description |
 |------|-------------|
 | `rag.search(query, top_k, document_id?, file_type?, source?)` | **Primary tool.** Ranked chunks with scores + metadata |
+| `rag.evaluate(fixture_path, top_k?)` | Retrieval accuracy against a JSON query fixture (precision@k, recall@k, MRR) |
 | `rag.ingest(relative_path)` | Convert → chunk → embed → store. Sandboxed to `ALLOWED_INPUT_DIR` |
 | `rag.get_chunk(chunk_id)` | Full chunk text + metadata for evidence inspection |
 | `rag.status()` | Models, collection stats, config |
@@ -105,33 +107,66 @@ Resources: `rag://config`, `rag://models`, `rag://stats`.
 
 ## Configuration
 
-`.env` (see `.env.example`):
+`.env` (see `.env.example`, prefixed with `RAG_`):
 
 ```env
-# Embeddings (required) — pick ONE provider
-EMBEDDING_PROVIDER=qwen_local
-EMBEDDING_MODEL_PATH=C:\llama-cpp\Qwen3-Embedding-0.6B-Q8_0.gguf
-EMBEDDING_DIMENSION=1024
-EMBEDDING_BATCH_SIZE=32
+# Embeddings — pick ONE provider
+RAG_EMBEDDING_PROVIDER=auto
+RAG_EMBEDDING_MODEL=all-MiniLM-L6-v2
+# RAG_EMBEDDING_MODEL_PATH=/path/to/model.gguf   # gguf provider only
+
+# Optional API keys (for openai / cohere providers)
+OPENAI_API_KEY=sk-...
+COHERE_API_KEY=...
+
+# Reranking
+RAG_ENABLE_RERANKING=true
+RAG_RERANKER_CANDIDATES=3
 
 # Vector store
-QDRANT_PATH=./data/qdrant
-QDRANT_COLLECTION=rag_documents
+RAG_QDRANT_PATH=./data/qdrant
+RAG_QDRANT_COLLECTION=rag_documents
 
 # Pipeline
-DATA_DIR=./data
-ALLOWED_INPUT_DIR=./data/original
-CHUNK_SIZE=1024
-CHUNK_OVERLAP=128
+RAG_DATA_DIR=./data
+RAG_ALLOWED_INPUT_DIR=./data/original
+RAG_CHUNK_SIZE=1024
+RAG_CHUNK_OVERLAP=128
 
-# MCP
-MCP_HOST=127.0.0.1
-MCP_PORT=3000
+# MCP server
+RAG_MCP_HOST=127.0.0.1
+RAG_MCP_PORT=3000
 LOG_LEVEL=INFO
 ```
 
-Embedding providers (`EMBEDDING_PROVIDER`): `qwen_local` (GGUF via llama-cpp),
-`st_local` (SentenceTransformers), `openai`, `cohere`.
+Embedding providers (`RAG_EMBEDDING_PROVIDER`): `auto` (default — picks the best available),
+`gguf` (GGUF via llama-cpp), `st` (SentenceTransformers), `openai`, `cohere`.
+
+## Accuracy evaluation
+
+Retrieval quality can be measured against a JSON fixture of queries and their relevant
+documents. The fixture lives inside the allowed input directory (MCP) or anywhere the CLI
+can read it (CLI):
+
+```json
+{
+  "queries": [
+    {"query": "What is retrieval augmented generation?", "relevant_documents": ["notes.txt"]}
+  ]
+}
+```
+
+Run from the CLI:
+
+```bash
+python -m rag.cli evaluate fixture.json --top-k 5
+```
+
+or via the MCP tool `rag.evaluate(fixture_path, top_k?)`.
+Metrics reported per query and in aggregate: **precision@k** (distinct relevant documents in the top-k ÷ k),
+**recall@k** (distinct relevant documents retrieved ÷ total distinct relevant expected), and
+**mean reciprocal rank (MRR)** of the first relevant document. Relevance is matched by the
+`source_document` metadata on each returned chunk (case-insensitive).
 
 ## Architecture
 
@@ -142,13 +177,14 @@ src/rag/
 ├── errors.py          # RAGError + Conversion/Embedding/VectorStore/Security/Config/LLM/...
 ├── metadata.py        # Index metadata tracking
 ├── pipeline.py        # convert → chunk → embed → store → search
-├── cli.py             # ingest / search / get-chunk / status / serve
+├── cli.py             # ingest / search / get-chunk / status / models / evaluate / serve
 ├── converters/        # DocumentConverter ABC + MarkItDown
 ├── chunking/          # Overlapping text chunker with positions
 ├── embeddings/        # base + qwen_local + st_local + openai + cohere + registry
 ├── llm/               # Optional standalone LLM (llama-cpp) — NOT used by agent
 ├── vectorstore/       # VectorStore ABC + Qdrant local
-├── retrieval/         # Retriever + Reranker ABC
+├── retrieval/         # Retriever + Reranker ABC + KeywordOverlapReranker
+├── evaluation.py      # Fixture loader + precision/recall/MRR
 ├── mcp/               # server (MCP 2.x API) + tools + security
 └── agent/             # Thin RAGAgent adapter for harnesses
 ```
@@ -164,11 +200,14 @@ Key design decisions:
 
 ```bash
 PYTHONPATH=src python -m pytest tests/ -q
-# 51 passed
+# 59 passed
 ```
 
-Covers: chunking, converters, embeddings, vector store, retrieval, reranker,
-security (traversal/absolute-path/null-byte/oversize), pipeline, MCP tools, LLM.
+Covers: chunking, converters, embeddings, vector store, retrieval,
+reranking (wiring + overlap score), accuracy evaluation, security
+(traversal/absolute-path/null-byte/oversize), pipeline, CLI, MCP tools, LLM.
+
+Reranking is wired by default — pass `--no-rerank` to disable it for a search or evaluation.
 
 ## Requirements
 

@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Any
 
+from rag.evaluation import evaluate
 from rag.mcp.security import validate_path, validate_file_size, validate_query
 from rag.pipeline import RAGPipeline
 from rag.logging import get_logger
@@ -50,3 +51,8 @@ class RAGTools:
         if not document_id or not document_id.strip():
             return {"error": "document_id cannot be empty"}
         return self._pipeline.delete(document_id)
+
+    def evaluate(self, fixture_path: str, top_k: int = 10) -> dict[str, Any]:
+        log.info("MCP tool: evaluate(%s, top_k=%d)", fixture_path, top_k)
+        resolved = validate_path(fixture_path, self._allowed_input_dir)
+        return evaluate(self._pipeline, resolved, top_k=top_k)

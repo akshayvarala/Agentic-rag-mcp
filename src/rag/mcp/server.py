@@ -59,6 +59,18 @@ TOOLS = [
         inputSchema={"type": "object", "properties": {}},
     ),
     types.Tool(
+        name="rag.evaluate",
+        description="Evaluate retrieval accuracy against a JSON query fixture stored in the allowed input directory.",
+        inputSchema={
+            "type": "object",
+            "properties": {
+                "fixture_path": {"type": "string", "description": "Relative path to a query/relevance fixture inside the allowed input directory"},
+                "top_k": {"type": "integer", "default": 10, "description": "Number of results to evaluate"},
+            },
+            "required": ["fixture_path"],
+        },
+    ),
+    types.Tool(
         name="rag.delete",
         description="Remove a document from the index.",
         inputSchema={
@@ -89,6 +101,8 @@ def create_server(pipeline: RAGPipeline, rag_tools: RAGTools) -> Server:
                 result = rag_tools.get_chunk(**arguments)
             elif name == "rag.status":
                 result = rag_tools.status()
+            elif name == "rag.evaluate":
+                result = rag_tools.evaluate(**arguments)
             elif name == "rag.delete":
                 result = rag_tools.delete(**arguments)
             else:

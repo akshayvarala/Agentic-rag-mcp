@@ -25,10 +25,12 @@ class Retriever:
         embedding_provider: EmbeddingProvider,
         vector_store: VectorStore,
         reranker: Reranker | None = None,
+        candidate_multiplier: int = 3,
     ):
         self._embedding_provider = embedding_provider
         self._vector_store = vector_store
         self._reranker = reranker
+        self._candidate_multiplier = max(1, candidate_multiplier)
 
     def retrieve(
         self,
@@ -43,9 +45,10 @@ class Retriever:
 
         query_embedding = self._embedding_provider.embed_query(query)
 
+        fetch_k = top_k * self._candidate_multiplier if self._reranker else top_k
         search_results = self._vector_store.search(
             query_vector=query_embedding,
-            top_k=top_k * 3 if self._reranker else top_k,
+            top_k=fetch_k,
             filters=filters,
         )
 
@@ -55,8 +58,11 @@ class Retriever:
         ]
 
         if self._reranker and chunks_for_rerank:
-            ranked = self._reranker.rerank(query, chunks_for_rerank)
-            ranked = ranked[:top_k]
+            ranked = self._reranker.rerank(query, chunks_for_rerank)[:top_k]
+            # guarantee best-first ordering regardless of reranker behaviour
+            ranked = sorted(ranked, key=lambda c: c.rank)
+            for i, chunk in enumerate(ranked):
+                chunk.rank = i
         else:
             ranked = [
                 RankedChunk(

@@ -40,13 +40,19 @@ class QdrantLocalStore(VectorStore):
             raise VectorStoreError(f"Failed to connect to Qdrant: {e}", cause=e)
 
     def create_collection(self, dimension: int) -> None:
+        """Create the collection if it does not exist yet.
+
+        Existing collections are left untouched so previously ingested data is
+        preserved across CLI invocations and pipeline restarts.
+        """
         client = self._get_client()
         try:
             collections = client.get_collections().collections
             names = [c.name for c in collections]
 
             if self._collection in names:
-                client.delete_collection(self._collection)
+                log.info("Collection '%s' already exists (dimension=%d); skipping recreation", self._collection, dimension)
+                return
 
             client.create_collection(
                 collection_name=self._collection,
