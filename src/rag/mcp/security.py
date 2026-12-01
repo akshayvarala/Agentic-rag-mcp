@@ -9,25 +9,36 @@ log = get_logger("mcp.security")
 
 
 def validate_path(file_path: str, allowed_dir: Path) -> Path:
+    """Resolve a relative path inside the allowed input directory.
+
+    Absolute paths are rejected outright and ``..`` segments are refused, so
+    documents must live under the sandboxed allowed input directory.
+    """
     if not file_path or not file_path.strip():
         raise SecurityError("Path cannot be empty")
 
     if "\x00" in file_path:
         raise SecurityError("Path contains null bytes")
 
-    path = Path(file_path)
+    raw = Path(file_path)
+    if raw.is_absolute():
+        raise SecurityError(f"Absolute paths not allowed: {file_path}")
 
-    if path.is_absolute():
-        if not path.exists():
-            raise SecurityError(f"File not found: {file_path}")
-        if not path.is_file():
-            raise SecurityError(f"Not a file: {file_path}")
-        return path.resolve()
-
-    if ".." in file_path.split("/") or ".." in file_path.split("\\"):
+    normalized = file_path.replace("\\", "/")
+    if ".." in normalized.split("/"):
         raise SecurityError(f"Path traversal not allowed: {file_path}")
 
-    resolved = (allowed_dir / file_path).resolve()
+    allowed_resolved = Path(allowed_dir).resolve()
+    resolved = (allowed_resolved / file_path).resolve()
+    try:
+        resolved.relative_to(allowed_resolved)
+    except ValueError as e:
+        # Symlink escape or other containment breakage
+        raise SecurityError(f"Path traversal not allowed: {file_path}") from e
+
+    if not resolved.exists():
+        raise SecurityError(f"File not found: {file_path}")
+
     return resolved
 
 

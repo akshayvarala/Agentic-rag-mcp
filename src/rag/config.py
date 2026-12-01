@@ -6,7 +6,7 @@ from pathlib import Path
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field, model_validator
+from pydantic import Field
 
 
 def _get_default_data_dir() -> Path:
@@ -22,6 +22,7 @@ def _get_default_data_dir() -> Path:
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
+        env_prefix="RAG_",
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
@@ -74,6 +75,10 @@ class Settings(BaseSettings):
     )
     chunk_size: int = Field(default=1024, description="Text chunk size in characters")
     chunk_overlap: int = Field(default=128, description="Overlap between chunks")
+
+    # Reranking settings
+    enable_reranking: bool = Field(default=True, description="Enable reranking of retrieved chunks")
+    reranker_candidates: int = Field(default=3, description="Candidate multiplier for reranking (fetched = top_k * n)")
 
     # MCP server settings
     mcp_host: str = Field(default="127.0.0.1", description="MCP server host")

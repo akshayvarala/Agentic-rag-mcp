@@ -52,9 +52,12 @@ def cmd_search(args: argparse.Namespace) -> None:
     pipeline = build_pipeline()
     filters = {}
     if args.document_id:
-        filters["document_id"] = args.document_id
+        filters["source_document"] = args.document_id
     if args.file_type:
         filters["file_type"] = args.file_type
+
+    if args.no_rerank:
+        pipeline.set_reranker(None)
 
     result = pipeline.search(args.query, top_k=args.top_k, filters=filters or None)
     print(json.dumps(result, indent=2, default=str))
@@ -73,6 +76,17 @@ def cmd_get_chunk(args: argparse.Namespace) -> None:
 def cmd_status(args: argparse.Namespace) -> None:
     pipeline = build_pipeline()
     result = pipeline.status()
+    print(json.dumps(result, indent=2, default=str))
+
+
+def cmd_evaluate(args: argparse.Namespace) -> None:
+    from rag.evaluation import evaluate
+
+    pipeline = build_pipeline()
+    if args.no_rerank:
+        pipeline.set_reranker(None)
+
+    result = evaluate(pipeline, Path(args.fixture), top_k=args.top_k)
     print(json.dumps(result, indent=2, default=str))
 
 
@@ -111,6 +125,7 @@ def main() -> None:
     p_search.add_argument("--top-k", type=int, default=10, help="Number of results")
     p_search.add_argument("--document-id", help="Filter by document ID")
     p_search.add_argument("--file-type", help="Filter by file type")
+    p_search.add_argument("--no-rerank", action="store_true", help="Disable reranking for this search")
     p_search.set_defaults(func=cmd_search)
 
     p_get_chunk = subparsers.add_parser("get-chunk", help="Get a specific chunk")
@@ -122,6 +137,12 @@ def main() -> None:
 
     p_models = subparsers.add_parser("models", help="List available embedding models")
     p_models.set_defaults(func=cmd_models)
+
+    p_eval = subparsers.add_parser("evaluate", help="Evaluate retrieval accuracy against a fixture")
+    p_eval.add_argument("fixture", help="Path to JSON fixture (see evaluation module docstring)")
+    p_eval.add_argument("--top-k", type=int, default=10, help="Number of results to evaluate")
+    p_eval.add_argument("--no-rerank", action="store_true", help="Disable reranking for this evaluation")
+    p_eval.set_defaults(func=cmd_evaluate)
 
     p_serve = subparsers.add_parser("serve", help="Start MCP server")
     p_serve.set_defaults(func=cmd_serve)

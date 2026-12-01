@@ -1,4 +1,4 @@
-"""MarkItDown-based document converter."""
+"""MarkItDown-based document converter with a plain-text fallback."""
 
 import json
 from pathlib import Path
@@ -8,6 +8,8 @@ from rag.errors import ConversionError
 from rag.logging import get_logger
 
 log = get_logger("converters.markitdown")
+
+PLAIN_TEXT_EXTENSIONS = {".txt", ".md", ".markdown", ".mdown"}
 
 
 class MarkItDownConverter(DocumentConverter):
@@ -21,16 +23,7 @@ class MarkItDownConverter(DocumentConverter):
 
         stem = input_path.stem
 
-        try:
-            from markitdown import MarkItDown
-
-            md = MarkItDown()
-            result = md.convert(str(input_path))
-            markdown_content = result.text_content
-        except ImportError:
-            raise ConversionError("markitdown package not installed. Install with: pip install markitdown[microsoft]")
-        except Exception as e:
-            raise ConversionError(f"Failed to convert {input_path.name}: {e}", cause=e)
+        markdown_content = self._convert_text(input_path)
 
         metadata = self._extract_metadata(input_path, markdown_content)
 
@@ -49,6 +42,32 @@ class MarkItDownConverter(DocumentConverter):
             assets_dir=assets_dir,
             metadata=metadata,
         )
+
+    def _convert_text(self, input_path: Path) -> str:
+        """Convert to markdown using markitdown; fall back to plain-text reading.
+
+        Plain text/markdown files are read directly when they are plain text, so
+        ingestion works even without the optional markitdown dependency.
+        """
+        suffix = input_path.suffix.lower()
+        if suffix in PLAIN_TEXT_EXTENSIONS:
+            try:
+                return input_path.read_text(encoding="utf-8")
+            except UnicodeDecodeError as e:
+                raise ConversionError(f"Failed to read {input_path.name}: {e}", cause=e) from e
+
+        try:
+            from markitdown import MarkItDown
+
+            md = MarkItDown()
+            result = md.convert(str(input_path))
+            return result.text_content
+        except ImportError:
+            raise ConversionError(
+                "markitdown package not installed. Install with: pip install markitdown[microsoft]"
+            )
+        except Exception as e:
+            raise ConversionError(f"Failed to convert {input_path.name}: {e}", cause=e)
 
     def _extract_metadata(self, input_path: Path, content: str) -> dict:
         headings = []
