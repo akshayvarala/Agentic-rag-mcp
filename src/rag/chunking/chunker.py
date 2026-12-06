@@ -10,6 +10,18 @@ from rag.logging import get_logger
 log = get_logger("chunking")
 
 
+def _stable_chunk_id(
+    source_document: str,
+    index: int,
+    start_char: int,
+    end_char: int,
+    text: str,
+) -> str:
+    """Return a deterministic chunk ID so re-ingestion replaces the same points."""
+    payload = f"{source_document}\x00{index}\x00{start_char}\x00{end_char}\x00{text}"
+    return uuid.uuid5(uuid.NAMESPACE_URL, f"rag-chunk:{payload}").hex
+
+
 @dataclass
 class Chunk:
     id: str = field(default_factory=lambda: uuid.uuid4().hex)
@@ -54,6 +66,7 @@ class TextChunker:
             chunk_text = text[start:end].strip()
             if chunk_text:
                 chunks.append(Chunk(
+                    id=_stable_chunk_id(source_document, idx, start, end, chunk_text),
                     text=chunk_text,
                     index=idx,
                     start_char=start,

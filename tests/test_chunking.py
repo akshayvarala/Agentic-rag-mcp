@@ -57,3 +57,12 @@ class TestTextChunker:
         chunks = chunker.chunk(text)
         ids = [c.id for c in chunks]
         assert len(ids) == len(set(ids))
+
+    def test_ids_are_stable_for_same_input(self):
+        chunker = TextChunker(chunk_size=100, chunk_overlap=10)
+        first = chunker.chunk("stable content", source_document="doc.md")
+        second = chunker.chunk("stable content", source_document="doc.md")
+        assert [c.id for c in first] == [c.id for c in second]
+
+        other = chunker.chunk("stable content", source_document="other.md")
+        assert first[0].id != other[0].id

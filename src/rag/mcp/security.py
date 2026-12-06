@@ -1,6 +1,6 @@
 """Path sandboxing and input validation for MCP server."""
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from rag.errors import SecurityError
 from rag.logging import get_logger
@@ -21,7 +21,11 @@ def validate_path(file_path: str, allowed_dir: Path) -> Path:
         raise SecurityError("Path contains null bytes")
 
     raw = Path(file_path)
-    if raw.is_absolute():
+    if (
+        raw.is_absolute()
+        or PurePosixPath(file_path).is_absolute()
+        or PureWindowsPath(file_path).is_absolute()
+    ):
         raise SecurityError(f"Absolute paths not allowed: {file_path}")
 
     normalized = file_path.replace("\\", "/")

@@ -1,0 +1,52 @@
+{
+  "description": "Template for harness traces. Every label below must be reviewed by a human, not inferred by an LLM judge. Include requests that should be answered without MCP.",
+  "cases": [
+    {
+      "id": "trace-001",
+      "query": "What is the return window?",
+      "expected_tool_use": true,
+      "tool_called": true,
+      "retrieved_contexts": [
+        "Returns are accepted within 30 days of delivery."
+      ],
+      "answer": "The return window is 30 days.",
+      "reference_answer": "Items can be returned within 30 days of delivery.",
+      "answer_correct": true,
+      "claims": [
+        {
+          "text": "The return window is 30 days.",
+          "supported_by_context": true
+        }
+      ]
+    },
+    {
+      "id": "trace-002",
+      "query": "What is 2 + 2?",
+      "expected_tool_use": false,
+      "tool_called": false,
+      "retrieved_contexts": [],
+      "answer": "4",
+      "reference_answer": "4",
+      "answer_correct": true,
+      "claims": []
+    },
+    {
+      "id": "trace-003",
+      "query": "Who is the current CEO of the company described in the indexed handbook?",
+      "expected_tool_use": true,
+      "tool_called": true,
+      "retrieved_contexts": [
+        "The employee handbook describes benefits and leave policy."
+      ],
+      "answer": "The indexed handbook does not identify the current CEO.",
+      "reference_answer": "The indexed collection does not contain this information.",
+      "answer_correct": true,
+      "claims": [
+        {
+          "text": "The indexed handbook does not identify the current CEO.",
+          "supported_by_context": true
+        }
+      ]
+    }
+  ]
+}

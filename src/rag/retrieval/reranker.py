@@ -44,6 +44,8 @@ class KeywordOverlapReranker(Reranker):
     plug in a subclass here without touching anything else.
     """
 
+    reranker_type = "keyword"
+
     def __init__(self, prior_weight: float = 0.6, overlap_weight: float = 0.4) -> None:
         if prior_weight < 0 or overlap_weight < 0:
             raise ValueError("prior_weight and overlap_weight must be non-negative")
@@ -85,6 +87,62 @@ class KeywordOverlapReranker(Reranker):
                     id=chunk.get("id", ""),
                     text=chunk.get("text", ""),
                     score=final_score,
+                    rank=rank,
+                    metadata=metadata,
+                )
+            )
+        return ranked
+
+
+class CrossEncoderReranker(Reranker):
+    """Learned local reranker using a Sentence Transformers CrossEncoder.
+
+    The model scores each (query, chunk) pair jointly. It is loaded lazily on
+    the first rerank call and cached by Sentence Transformers after download.
+    Scores are ranking signals, not calibrated probabilities.
+    """
+
+    DEFAULT_MODEL = "cross-encoder/ms-marco-MiniLM-L6-v2"
+    reranker_type = "cross_encoder"
+
+    def __init__(self, model_name: str = DEFAULT_MODEL, device: str | None = None, max_length: int = 512):
+        self.model_name = model_name
+        self.device = device
+        self.max_length = max_length
+        self._model = None
+
+    def _load_model(self):
+        if self._model is None:
+            try:
+                from sentence_transformers import CrossEncoder
+            except ImportError as e:
+                raise RuntimeError(
+                    "Cross-encoder reranking requires sentence-transformers; install the project dependencies"
+                ) from e
+            kwargs: dict[str, Any] = {"max_length": self.max_length}
+            if self.device:
+                kwargs["device"] = self.device
+            self._model = CrossEncoder(self.model_name, **kwargs)
+        return self._model
+
+    def rerank(self, query: str, chunks: list[dict[str, Any]]) -> list[RankedChunk]:
+        if not chunks:
+            return []
+
+        model = self._load_model()
+        pairs = [(query, chunk.get("text", "")) for chunk in chunks]
+        scores = model.predict(pairs, show_progress_bar=False)
+        ranked_indices = sorted(range(len(chunks)), key=lambda i: float(scores[i]), reverse=True)
+
+        ranked: list[RankedChunk] = []
+        for rank, index in enumerate(ranked_indices):
+            chunk = chunks[index]
+            metadata = {k: v for k, v in chunk.items() if k not in ("id", "text", "score")}
+            ranked.append(
+                RankedChunk(
+                    id=chunk.get("id", ""),
+                    text=chunk.get("text", ""),
+                    score=float(scores[index]),
                     rank=rank,
                     metadata=metadata,
                 )

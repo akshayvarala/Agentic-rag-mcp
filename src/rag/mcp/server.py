@@ -18,7 +18,13 @@ log = get_logger("mcp.server")
 TOOLS = [
     types.Tool(
         name="rag.search",
-        description="Search for relevant document chunks. Agent uses its own model to generate answers from these chunks.",
+        description=(
+            "Optional retrieval tool for questions that need information from documents indexed in this local RAG store. "
+            "The harness decides whether to call it: skip it when the question can be answered without those documents. "
+            "Returns ranked evidence chunks only; it does not generate or verify an answer. "
+            "If status is 'no_results' or 'below_threshold', chunks is empty and the index cannot support the question. "
+            "A score floor applies to dense cosine similarity before reranking; it is not a calibrated answer confidence."
+        ),
         inputSchema={
             "type": "object",
             "properties": {
@@ -27,6 +33,13 @@ TOOLS = [
                 "document_id": {"type": "string", "description": "Filter by document ID"},
                 "file_type": {"type": "string", "description": "Filter by file type"},
                 "source": {"type": "string", "description": "Filter by source file"},
+                "min_score": {
+                    "type": "number",
+                    "description": (
+                        "Optional dense cosine-similarity floor. If the best candidate is below it, "
+                        "the search abstains and returns no chunks."
+                    ),
+                },
             },
             "required": ["query"],
         },
@@ -66,6 +79,10 @@ TOOLS = [
             "properties": {
                 "fixture_path": {"type": "string", "description": "Relative path to a query/relevance fixture inside the allowed input directory"},
                 "top_k": {"type": "integer", "default": 10, "description": "Number of results to evaluate"},
+                "min_score": {
+                    "type": "number",
+                    "description": "Optional dense cosine-similarity floor for abstention testing",
+                },
             },
             "required": ["fixture_path"],
         },
@@ -138,6 +155,8 @@ def create_server(pipeline: RAGPipeline, rag_tools: RAGTools) -> Server:
                 "chunk_size": pipeline._settings.chunk_size,
                 "chunk_overlap": pipeline._settings.chunk_overlap,
                 "allowed_input_dir": str(pipeline._settings.allowed_input_dir),
+                "retrieval_min_score": pipeline._settings.retrieval_min_score,
+                "reranker_type": pipeline._settings.reranker_type,
             }, indent=2)
         elif uri == "rag://models":
             content = json.dumps(pipeline._embedding_provider.model_info(), indent=2)

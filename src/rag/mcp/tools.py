@@ -22,8 +22,8 @@ class RAGTools:
         validate_file_size(resolved)
         return self._pipeline.ingest(resolved)
 
-    def search(self, query: str, top_k: int = 10, document_id: str | None = None, file_type: str | None = None, source: str | None = None) -> dict[str, Any]:
-        log.info("MCP tool: search(%s, top_k=%d)", query[:80], top_k)
+    def search(self, query: str, top_k: int = 10, document_id: str | None = None, file_type: str | None = None, source: str | None = None, min_score: float | None = None) -> dict[str, Any]:
+        log.info("MCP tool: search(%s, top_k=%d, min_score=%s)", query[:80], top_k, min_score)
         validate_query(query)
 
         filters = {}
@@ -34,7 +34,9 @@ class RAGTools:
         if source:
             filters["source_file"] = source
 
-        return self._pipeline.search(query, top_k=top_k, filters=filters or None)
+        return self._pipeline.search(
+            query, top_k=top_k, filters=filters or None, min_score=min_score
+        )
 
     def get_chunk(self, chunk_id: str) -> dict[str, Any] | None:
         log.info("MCP tool: get_chunk(%s)", chunk_id)
@@ -52,7 +54,7 @@ class RAGTools:
             return {"error": "document_id cannot be empty"}
         return self._pipeline.delete(document_id)
 
-    def evaluate(self, fixture_path: str, top_k: int = 10) -> dict[str, Any]:
-        log.info("MCP tool: evaluate(%s, top_k=%d)", fixture_path, top_k)
+    def evaluate(self, fixture_path: str, top_k: int = 10, min_score: float | None = None) -> dict[str, Any]:
+        log.info("MCP tool: evaluate(%s, top_k=%d, min_score=%s)", fixture_path, top_k, min_score)
         resolved = validate_path(fixture_path, self._allowed_input_dir)
-        return evaluate(self._pipeline, resolved, top_k=top_k)
+        return evaluate(self._pipeline, resolved, top_k=top_k, min_score=min_score)

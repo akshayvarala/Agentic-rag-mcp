@@ -1,0 +1,2 @@
+# Keep benchmark Markdown stable so character-span labels are portable.
+examples/public-doc-benchmark/*.md text eol=lf

@@ -1,0 +1,381 @@
+{
+  "schema_version": 2,
+  "description": "Public-document retrieval fixture with document, passage, and unanswerable labels. Spans refer to the Markdown files in this directory.",
+  "queries": [
+    {
+      "id": "q01",
+      "query": "Who decides whether an available MCP tool should be called for a request?",
+      "category": "fact_lookup",
+      "answerable": true,
+      "relevant_documents": [
+        "mcp_tools.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "mcp_tools.md",
+          "start_char": 362,
+          "end_char": 470,
+          "quote": "The protocol makes tools callable; the host or agent decides whether a particular user request needs a tool.",
+          "why": "This sentence names the host or agent as the decision maker."
+        }
+      ]
+    },
+    {
+      "id": "q02",
+      "query": "How does an MCP client invoke a server tool?",
+      "category": "fact_lookup",
+      "answerable": true,
+      "relevant_documents": [
+        "mcp_tools.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "mcp_tools.md",
+          "start_char": 205,
+          "end_char": 276,
+          "quote": "An MCP client can list those tools and call one by name with arguments.",
+          "why": "This sentence describes listing tools and calling one by name with arguments."
+        }
+      ]
+    },
+    {
+      "id": "q03",
+      "query": "What should a RAG harness do when retrieved passages do not support its answer?",
+      "category": "paraphrase",
+      "answerable": true,
+      "relevant_documents": [
+        "mcp_tools.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "mcp_tools.md",
+          "start_char": 806,
+          "end_char": 971,
+          "quote": "When it does retrieve, the harness should check whether the returned passages actually support its answer and should say when the local index has no useful evidence.",
+          "why": "This sentence states the required evidence check and the fallback when the index has no useful evidence."
+        }
+      ]
+    },
+    {
+      "id": "q04",
+      "query": "What payload data can Qdrant store together with vectors?",
+      "category": "fact_lookup",
+      "answerable": true,
+      "relevant_documents": [
+        "qdrant_filtering.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "qdrant_filtering.md",
+          "start_char": 28,
+          "end_char": 80,
+          "quote": "Qdrant stores JSON payload fields alongside vectors.",
+          "why": "This sentence states that JSON payload fields are stored alongside vectors."
+        }
+      ]
+    },
+    {
+      "id": "q05",
+      "query": "What does must mean in Qdrant payload filters?",
+      "category": "fact_lookup",
+      "answerable": true,
+      "relevant_documents": [
+        "qdrant_filtering.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "qdrant_filtering.md",
+          "start_char": 192,
+          "end_char": 320,
+          "quote": "A `must` clause combines conditions with AND semantics; `should` expresses alternatives and `must_not` excludes matching points.",
+          "why": "This sentence defines must as AND semantics."
+        }
+      ]
+    },
+    {
+      "id": "q06",
+      "query": "Which payload condition expresses alternatives in Qdrant?",
+      "category": "exact_identifier",
+      "answerable": true,
+      "relevant_documents": [
+        "qdrant_filtering.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "qdrant_filtering.md",
+          "start_char": 248,
+          "end_char": 320,
+          "quote": "`should` expresses alternatives and `must_not` excludes matching points.",
+          "why": "This sentence assigns alternatives to the should clause."
+        }
+      ]
+    },
+    {
+      "id": "q07",
+      "query": "Why should filter indexes be created before Qdrant ingestion?",
+      "category": "paraphrase",
+      "answerable": true,
+      "relevant_documents": [
+        "qdrant_filtering.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "qdrant_filtering.md",
+          "start_char": 517,
+          "end_char": 679,
+          "quote": "Qdrant recommends creating indexes for fields used in dense-vector filters, preferably before ingesting the points so the HNSW graph can include filterable edges.",
+          "why": "This sentence gives the recommendation and the HNSW reason for indexing before ingestion."
+        }
+      ]
+    },
+    {
+      "id": "q08",
+      "query": "How should a Qdrant score threshold be selected?",
+      "category": "paraphrase",
+      "answerable": true,
+      "relevant_documents": [
+        "qdrant_search.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "qdrant_search.md",
+          "start_char": 337,
+          "end_char": 437,
+          "quote": "A threshold should be selected by evaluating representative queries, not guessed from a score alone.",
+          "why": "This sentence prescribes evaluation over guessing."
+        }
+      ]
+    },
+    {
+      "id": "q09",
+      "query": "Does a vector similarity score prove that a generated answer is correct?",
+      "category": "fact_lookup",
+      "answerable": true,
+      "relevant_documents": [
+        "qdrant_search.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "qdrant_search.md",
+          "start_char": 537,
+          "end_char": 630,
+          "quote": "The returned score describes vector similarity, not whether an answer is factually supported.",
+          "why": "This sentence explicitly distinguishes similarity from factual support."
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "query": "For cosine similarity, do larger Qdrant scores mean closer vectors?",
+      "category": "fact_lookup",
+      "answerable": true,
+      "relevant_documents": [
+        "qdrant_search.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "qdrant_search.md",
+          "start_char": 234,
+          "end_char": 336,
+          "quote": "for cosine similarity, higher scores are closer; for Euclidean distance, smaller distances are closer.",
+          "why": "This clause states the direction of the cosine and Euclidean metrics."
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "query": "Why use a CrossEncoder after retrieving vector search candidates?",
+      "category": "paraphrase",
+      "answerable": true,
+      "relevant_documents": [
+        "cross_encoder.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "cross_encoder.md",
+          "start_char": 372,
+          "end_char": 519,
+          "quote": "A common retrieval pattern is to use fast vector search to retrieve candidate passages, then apply a CrossEncoder to reorder only those candidates.",
+          "why": "This sentence describes vector retrieval followed by CrossEncoder reordering of candidates."
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "query": "Does a CrossEncoder precompute embeddings for each candidate passage?",
+      "category": "fact_lookup",
+      "answerable": true,
+      "relevant_documents": [
+        "cross_encoder.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "cross_encoder.md",
+          "start_char": 154,
+          "end_char": 233,
+          "quote": "Unlike a bi-encoder, it does not precompute a reusable vector for each passage.",
+          "why": "This sentence states that a CrossEncoder does not precompute passage vectors."
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "query": "Which small model is documented for passage reranking?",
+      "category": "exact_identifier",
+      "answerable": true,
+      "relevant_documents": [
+        "cross_encoder.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "cross_encoder.md",
+          "start_char": 520,
+          "end_char": 630,
+          "quote": "The `cross-encoder/ms-marco-MiniLM-L6-v2` model is trained for passage retrieval and is one documented option.",
+          "why": "This sentence names the documented model."
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "query": "What does faithfulness measure for a RAG response?",
+      "category": "fact_lookup",
+      "answerable": true,
+      "relevant_documents": [
+        "ragas_faithfulness.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "ragas_faithfulness.md",
+          "start_char": 121,
+          "end_char": 221,
+          "quote": "Faithfulness asks whether the generated response is factually consistent with the retrieved context.",
+          "why": "This sentence defines faithfulness."
+        }
+      ]
+    },
+    {
+      "id": "q15",
+      "query": "Can a retrieval-only MCP server compute answer faithfulness without the harness response?",
+      "category": "paraphrase",
+      "answerable": true,
+      "relevant_documents": [
+        "ragas_faithfulness.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "ragas_faithfulness.md",
+          "start_char": 630,
+          "end_char": 821,
+          "quote": "A retrieval-only service that does not generate responses cannot calculate this metric by itself; evaluation must include the output from the client harness or an explicitly chosen generator.",
+          "why": "This sentence explains why harness output is required."
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "query": "How does answer correctness differ from faithfulness to retrieved context?",
+      "category": "paraphrase",
+      "answerable": true,
+      "relevant_documents": [
+        "ragas_faithfulness.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "ragas_faithfulness.md",
+          "start_char": 222,
+          "end_char": 384,
+          "quote": "It is distinct from answer correctness against an external reference: an answer can follow its context yet still be wrong if the source is incomplete or outdated.",
+          "why": "This sentence distinguishes context consistency from correctness against a reference."
+        }
+      ]
+    },
+    {
+      "id": "q17",
+      "query": "Why is a CrossEncoder more expensive than a bi-encoder, and where is it typically applied in a retrieval pipeline?",
+      "category": "multi_passage",
+      "answerable": true,
+      "relevant_documents": [
+        "cross_encoder.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "cross_encoder.md",
+          "start_char": 27,
+          "end_char": 233,
+          "quote": "A CrossEncoder receives a pair of texts together, typically a user query and a candidate passage, and emits a relevance score. Unlike a bi-encoder, it does not precompute a reusable vector for each passage.",
+          "why": "This passage explains that CrossEncoder pair scoring does not precompute passage vectors and is therefore more expensive over a corpus."
+        },
+        {
+          "document": "cross_encoder.md",
+          "start_char": 372,
+          "end_char": 519,
+          "quote": "A common retrieval pattern is to use fast vector search to retrieve candidate passages, then apply a CrossEncoder to reorder only those candidates.",
+          "why": "This passage states the common pipeline role: rerank a small candidate set after vector search."
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "query": "How do Qdrant payload conditions and score thresholds constrain search results differently?",
+      "category": "multi_passage",
+      "answerable": true,
+      "relevant_documents": [
+        "qdrant_filtering.md",
+        "qdrant_search.md"
+      ],
+      "relevant_passages": [
+        {
+          "document": "qdrant_filtering.md",
+          "start_char": 81,
+          "end_char": 191,
+          "quote": "A vector query can include payload conditions so results must meet metadata constraints as well as similarity.",
+          "why": "This passage describes metadata constraints applied to a vector query."
+        },
+        {
+          "document": "qdrant_search.md",
+          "start_char": 97,
+          "end_char": 188,
+          "quote": "A score threshold can remove results that are too weak for a configured model and use case.",
+          "why": "This passage describes score-based removal of weak results."
+        }
+      ]
+    },
+    {
+      "id": "u01",
+      "query": "What is Qdrant's default HNSW ef_construct value?",
+      "category": "unanswerable",
+      "answerable": false,
+      "relevant_documents": [],
+      "relevant_passages": [],
+      "why_unanswerable": "The indexed notes mention HNSW but do not state the ef_construct default."
+    },
+    {
+      "id": "u02",
+      "query": "What is the refund policy for Qdrant Cloud?",
+      "category": "unanswerable",
+      "answerable": false,
+      "relevant_documents": [],
+      "relevant_passages": [],
+      "why_unanswerable": "No indexed document discusses billing or refunds."
+    },
+    {
+      "id": "u03",
+      "query": "Who maintains the sentence-transformers library?",
+      "category": "unanswerable",
+      "answerable": false,
+      "relevant_documents": [],
+      "relevant_passages": [],
+      "why_unanswerable": "No indexed document identifies the maintainers."
+    },
+    {
+      "id": "u04",
+      "query": "Which GPU was used to record this benchmark?",
+      "category": "unanswerable",
+      "answerable": false,
+      "relevant_documents": [],
+      "relevant_passages": [],
+      "why_unanswerable": "The indexed notes describe retrieval behavior but not benchmark hardware."
+    }
+  ]
+}

@@ -35,9 +35,15 @@ class RAGPipeline:
         if reranker is not None:
             self._reranker = reranker
         elif self._settings.enable_reranking:
-            from rag.retrieval.reranker import KeywordOverlapReranker
+            from rag.retrieval.reranker import CrossEncoderReranker, KeywordOverlapReranker
 
-            self._reranker = KeywordOverlapReranker()
+            reranker_type = self._settings.reranker_type.strip().lower()
+            if reranker_type == "keyword":
+                self._reranker = KeywordOverlapReranker()
+            elif reranker_type == "cross_encoder":
+                self._reranker = CrossEncoderReranker(model_name=self._settings.reranker_model)
+            else:
+                raise ValueError("RAG_RERANKER_TYPE must be 'keyword' or 'cross_encoder'")
         else:
             self._reranker = None
         self._candidate_multiplier = (
@@ -48,6 +54,20 @@ class RAGPipeline:
     def set_reranker(self, reranker: Reranker | None) -> None:
         """Enable or disable the reranker for subsequent searches."""
         self._reranker = reranker
+
+    def set_candidate_multiplier(self, candidate_multiplier: int) -> None:
+        """Set how many candidates are fetched per requested result."""
+        if candidate_multiplier < 1:
+            raise ValueError("candidate_multiplier must be at least 1")
+        self._candidate_multiplier = candidate_multiplier
+
+    @property
+    def reranker(self) -> Reranker | None:
+        return self._reranker
+
+    @property
+    def candidate_multiplier(self) -> int:
+        return self._candidate_multiplier
 
     def initialize(self) -> None:
         if self._initialized:
@@ -77,6 +97,11 @@ class RAGPipeline:
                 return {"document": input_path.name, "chunks": 0, "status": "empty"}
 
             embeddings = self._embedding_provider.embed_documents([c.text for c in chunks])
+
+            # Replace any prior chunks for this source document so re-ingestion
+            # is idempotent and stale chunks from an older chunking pass do not
+            # remain in the collection.
+            self._vector_store.delete_by_filter({"source_document": input_path.name})
 
             ids = [c.id for c in chunks]
             texts = [c.text for c in chunks]
@@ -111,10 +136,15 @@ class RAGPipeline:
         query: str,
         top_k: int = 10,
         filters: dict[str, Any] | None = None,
+        min_score: float | None = None,
     ) -> dict[str, Any]:
         self.initialize()
 
         from rag.retrieval.retriever import Retriever
+
+        effective_min_score = (
+            min_score if min_score is not None else self._settings.retrieval_min_score
+        )
 
         retriever = Retriever(
             embedding_provider=self._embedding_provider,
@@ -123,11 +153,17 @@ class RAGPipeline:
             candidate_multiplier=self._candidate_multiplier,
         )
 
-        result = retriever.retrieve(query, top_k=top_k, filters=filters)
+        result = retriever.retrieve(
+            query, top_k=top_k, filters=filters, min_score=effective_min_score
+        )
 
         return {
             "query": result.query,
             "total_found": result.total_found,
+            "status": result.status,
+            "abstained": result.abstained,
+            "top_score": result.top_score,
+            "min_score": result.min_score,
             "chunks": [
                 {
                     "id": c.id,
@@ -177,6 +213,12 @@ class RAGPipeline:
             "initialized": self._initialized,
             "embedding_model": self._embedding_provider.model_info(),
             "reranking": self._reranker is not None,
+            "reranker_type": getattr(self._reranker, "reranker_type", type(self._reranker).__name__)
+            if self._reranker
+            else None,
+            "reranker_model": getattr(self._reranker, "model_name", None) if self._reranker else None,
+            "candidate_multiplier": self._candidate_multiplier,
+            "retrieval_min_score": self._settings.retrieval_min_score,
             "collection": info,
             "chunk_size": self._settings.chunk_size,
             "chunk_overlap": self._settings.chunk_overlap,
