@@ -78,6 +78,11 @@ class Settings(BaseSettings):
 
     # Reranking settings
     enable_reranking: bool = Field(default=True, description="Enable reranking of retrieved chunks")
+    reranker_type: str = Field(default="keyword", description="Reranker: keyword or cross_encoder")
+    reranker_model: str = Field(
+        default="cross-encoder/ms-marco-MiniLM-L6-v2",
+        description="Sentence Transformers model ID or local path used by cross_encoder reranking",
+    )
     reranker_candidates: int = Field(default=3, description="Candidate multiplier for reranking (fetched = top_k * n)")
 
     # MCP server settings

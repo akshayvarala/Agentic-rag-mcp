@@ -28,8 +28,8 @@ Everything runs locally. No cloud APIs, no data leaves your machine.
 | **Local vector DB** | Qdrant in-process/file persistence, cosine similarity |
 | **Sandboxed ingestion** | Relative paths only; rejects absolute paths, `..`, null bytes |
 | **Metadata filtering** | Filter search by `source_document`, `file_type`, `source_file` |
-| **Reranking** | Optional overlap-aware reranker (local, offline) — fetches top-k × candidates, reorders by relevance |
-| **Accuracy evaluation** | Query fixtures → precision@k / recall@k / MRR via CLI and MCP tool |
+| **Reranking** | Keyword heuristic by default; optional local CrossEncoder model; fetches top-k × candidates |
+| **Accuracy evaluation** | Retrieval ranking metrics plus an annotated harness-trace evaluator for tool choice and answer grounding |
 | **ABC everywhere** | Converter, chunker, embeddings, vector store, reranker, LLM all swappable |
 
 ## Quick Start
@@ -127,6 +127,8 @@ COHERE_API_KEY=...
 
 # Reranking
 RAG_ENABLE_RERANKING=true
+RAG_RERANKER_TYPE=keyword
+RAG_RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L6-v2
 RAG_RERANKER_CANDIDATES=3
 
 # Vector store
@@ -171,19 +173,71 @@ python -m rag.cli evaluate fixture.json --top-k 5
 or via the MCP tool `rag.evaluate(fixture_path, top_k?)`.
 Metrics reported per query and in aggregate: document-level **precision@k** (relevant distinct
 documents divided by distinct documents returned in the top-k chunks), **recall@k** (distinct
-relevant documents retrieved divided by total distinct relevant expected), and **mean reciprocal
-rank (MRR)** of the first relevant distinct document. Relevance is matched by the
+relevant documents retrieved divided by total distinct relevant expected), **mean reciprocal
+rank (MRR)** of the first relevant distinct document, and **nDCG@k** for document ordering.
+Relevance is matched by the
 `source_document` metadata on each returned chunk (case-insensitive); a document's rank is its
 first position among the distinct returned documents.
 
-This fixture evaluation measures **retrieval only**. It does not run a harness model, measure
-whether the harness correctly chose to call MCP, or determine whether a generated answer is
-faithful to retrieved evidence. To evaluate those behaviors, run a separate end-to-end set
-through the target harness and record (1) whether the question requires indexed documents,
-(2) whether the harness called retrieval when appropriate, (3) the returned evidence, and
-(4) the final answer. Compare the answer with trusted references and check each factual claim
-against the returned evidence; inspect a sample manually because automatic faithfulness scores
-are estimates, not proof of factuality.
+Compare the dense-retrieval baseline, the keyword heuristic, and the CrossEncoder on the same
+fixture and indexed collection. The configured keyword heuristic is the default; set
+`RAG_RERANKER_TYPE=cross_encoder` in `.env` for the model run.
+
+```bash
+python -m rag.cli evaluate fixture.json --top-k 5 --no-rerank
+python -m rag.cli evaluate fixture.json --top-k 5
+```
+
+The second command uses the configured reranker. Set `RAG_RERANKER_TYPE=cross_encoder` and
+`RAG_RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L6-v2` in `.env`, then run it again to
+measure the learned reranker. The first use downloads the model if it is not cached; subsequent
+inference is local. CrossEncoder scores are ranking signals, not calibrated confidence values.
+
+## Harness and answer evaluation
+
+The MCP server deliberately does not generate answers or decide whether to call itself. To
+measure optional tool use and answer grounding, export representative harness runs to JSON and
+manually label whether each request needs indexed documents, whether the harness called MCP,
+whether each answer claim is supported by the returned context, and whether the answer is
+correct against a trusted reference. Then run:
+
+```bash
+python -m rag.cli evaluate-agent agent-trace.json
+```
+
+Trace format:
+
+```json
+{
+  "cases": [
+    {
+      "query": "What is the return window?",
+      "expected_tool_use": true,
+      "tool_called": true,
+      "retrieved_contexts": ["Returns are accepted within 30 days."],
+      "answer": "The return window is 30 days.",
+      "answer_correct": true,
+      "claims": [
+        {"text": "The return window is 30 days.", "supported_by_context": true}
+      ]
+    },
+    {
+      "query": "What is 2 + 2?",
+      "expected_tool_use": false,
+      "tool_called": false,
+      "retrieved_contexts": [],
+      "answer": "4",
+      "answer_correct": true,
+      "claims": []
+    }
+  ]
+}
+```
+
+The report includes tool-use precision/recall/F1, annotated claim faithfulness and unsupported
+claim rate for calls that used MCP, and correctness accuracy where labeled. These answer metrics
+depend on the quality of human labels; they are not an automatic model-judge score. Keep the
+trace set fixed and report its size with any results.
 
 ## Architecture
 
@@ -200,8 +254,9 @@ src/rag/
 ├── embeddings/        # base + qwen_local + st_local + openai + cohere + registry
 ├── llm/               # Optional standalone LLM (llama-cpp) — NOT used by agent
 ├── vectorstore/       # VectorStore ABC + Qdrant local
-├── retrieval/         # Retriever + Reranker ABC + KeywordOverlapReranker
-├── evaluation.py      # Fixture loader + precision/recall/MRR
+├── retrieval/         # Retriever + keyword and CrossEncoder rerankers
+├── evaluation.py      # Retrieval fixture metrics: precision/recall/MRR/nDCG
+├── agent_evaluation.py # Harness tool-use and annotated answer-grounding metrics
 ├── mcp/               # server (MCP 2.x API) + tools + security
 └── agent/             # Thin RAGAgent adapter for harnesses
 ```
@@ -224,7 +279,8 @@ Covers: chunking, converters, embeddings, vector store, retrieval,
 reranking (wiring + overlap score), accuracy evaluation, security
 (traversal/absolute-path/null-byte/oversize), pipeline, CLI, MCP tools, LLM.
 
-Reranking is wired by default — pass `--no-rerank` to disable it for a search or evaluation.
+Reranking is enabled by default; `RAG_RERANKER_TYPE` selects `keyword` or `cross_encoder`.
+Pass `--no-rerank` to disable it for a search or retrieval evaluation.
 
 ## Requirements
 

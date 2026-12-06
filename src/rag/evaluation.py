@@ -15,9 +15,11 @@ Metrics (documented in the module docstring and README):
                relevant documents expected for the query
   - MRR:         mean reciprocal rank of the first relevant distinct document
                  in the ranked list (0 when nothing relevant appears)
+  - nDCG@k:      normalized discounted cumulative gain for binary document relevance
 """
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -71,6 +73,7 @@ def evaluate(pipeline: Any, fixture_path: Path | str, top_k: int = 10) -> dict[s
     precisions: list[float] = []
     recalls: list[float] = []
     mrrs: list[float] = []
+    ndcgs: list[float] = []
 
     for entry in fixture["queries"]:
         query = entry["query"]
@@ -95,10 +98,15 @@ def evaluate(pipeline: Any, fixture_path: Path | str, top_k: int = 10) -> dict[s
         precision = hits / len(ranked_docs) if ranked_docs else 0.0
         recall = hits / len(relevant)
         mrr = 1.0 / first_rank if first_rank else 0.0
+        dcg = sum(1.0 / math.log2(rank + 2) for rank, doc in enumerate(ranked_docs[:top_k]) if doc in relevant)
+        ideal_hits = min(len(relevant), top_k)
+        idcg = sum(1.0 / math.log2(rank + 2) for rank in range(ideal_hits))
+        ndcg = dcg / idcg if idcg else 0.0
 
         precisions.append(precision)
         recalls.append(recall)
         mrrs.append(mrr)
+        ndcgs.append(ndcg)
 
         per_query.append({
             "query": query,
@@ -108,6 +116,7 @@ def evaluate(pipeline: Any, fixture_path: Path | str, top_k: int = 10) -> dict[s
             "precision_at_k": precision,
             "recall_at_k": recall,
             "reciprocal_rank": mrr,
+            "ndcg_at_k": ndcg,
         })
 
     n = len(per_query)
@@ -118,5 +127,6 @@ def evaluate(pipeline: Any, fixture_path: Path | str, top_k: int = 10) -> dict[s
         "precision_at_k": round(sum(precisions) / n, 4),
         "recall_at_k": round(sum(recalls) / n, 4),
         "mean_reciprocal_rank": round(sum(mrrs) / n, 4),
+        "ndcg_at_k": round(sum(ndcgs) / n, 4),
         "per_query": per_query,
     }

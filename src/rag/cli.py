@@ -90,6 +90,13 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
     print(json.dumps(result, indent=2, default=str))
 
 
+def cmd_evaluate_agent(args: argparse.Namespace) -> None:
+    from rag.agent_evaluation import evaluate_agent_trace
+
+    result = evaluate_agent_trace(Path(args.trace))
+    print(json.dumps(result, indent=2, default=str))
+
+
 def cmd_models(args: argparse.Namespace) -> None:
     from rag.model_downloader import list_available_models
 
@@ -143,6 +150,13 @@ def main() -> None:
     p_eval.add_argument("--top-k", type=int, default=10, help="Number of results to evaluate")
     p_eval.add_argument("--no-rerank", action="store_true", help="Disable reranking for this evaluation")
     p_eval.set_defaults(func=cmd_evaluate)
+
+    p_agent_eval = subparsers.add_parser(
+        "evaluate-agent",
+        help="Evaluate harness MCP decisions and annotated answer grounding from a JSON trace",
+    )
+    p_agent_eval.add_argument("trace", help="Path to a JSON trace with human-reviewed labels")
+    p_agent_eval.set_defaults(func=cmd_evaluate_agent)
 
     p_serve = subparsers.add_parser("serve", help="Start MCP server")
     p_serve.set_defaults(func=cmd_serve)

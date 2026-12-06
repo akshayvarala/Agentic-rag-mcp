@@ -35,9 +35,15 @@ class RAGPipeline:
         if reranker is not None:
             self._reranker = reranker
         elif self._settings.enable_reranking:
-            from rag.retrieval.reranker import KeywordOverlapReranker
+            from rag.retrieval.reranker import CrossEncoderReranker, KeywordOverlapReranker
 
-            self._reranker = KeywordOverlapReranker()
+            reranker_type = self._settings.reranker_type.strip().lower()
+            if reranker_type == "keyword":
+                self._reranker = KeywordOverlapReranker()
+            elif reranker_type == "cross_encoder":
+                self._reranker = CrossEncoderReranker(model_name=self._settings.reranker_model)
+            else:
+                raise ValueError("RAG_RERANKER_TYPE must be 'keyword' or 'cross_encoder'")
         else:
             self._reranker = None
         self._candidate_multiplier = (
@@ -177,6 +183,10 @@ class RAGPipeline:
             "initialized": self._initialized,
             "embedding_model": self._embedding_provider.model_info(),
             "reranking": self._reranker is not None,
+            "reranker_type": getattr(self._reranker, "reranker_type", type(self._reranker).__name__)
+            if self._reranker
+            else None,
+            "reranker_model": getattr(self._reranker, "model_name", None) if self._reranker else None,
             "collection": info,
             "chunk_size": self._settings.chunk_size,
             "chunk_overlap": self._settings.chunk_overlap,
