@@ -3,6 +3,12 @@
 This module intentionally does not generate answers or call an LLM judge. A trace
 must contain human-reviewed labels for tool necessity, correctness, and whether each
 answer claim is supported by the retrieved context.
+
+Trace case schema (required keys):
+    query, expected_tool_use, tool_called, answer, reference_answer,
+    retrieved_contexts
+Optional keys:
+    id, claims (list of {text, supported_by_context}), answer_correct
 """
 
 import json
@@ -49,6 +55,10 @@ def load_agent_trace(path: Path | str) -> list[dict[str, Any]]:
     return cases
 
 
+def _case_id(case: dict[str, Any], index: int) -> str:
+    return str(case.get("id") or f"case-{index + 1}")
+
+
 def evaluate_agent_trace(trace_path: Path | str) -> dict[str, Any]:
     """Compute tool-choice and human-annotated answer-grounding metrics."""
     cases = load_agent_trace(trace_path)
@@ -65,16 +75,83 @@ def evaluate_agent_trace(trace_path: Path | str) -> dict[str, Any]:
         else 0.0
     )
 
-    claim_labels = [
-        claim["supported_by_context"]
-        for case in cases
-        if case["tool_called"]
-        for claim in case.get("claims", [])
-    ]
-    supported = sum(claim_labels)
-    unsupported = len(claim_labels) - supported
-    correctness_labels = [case["answer_correct"] for case in cases if isinstance(case.get("answer_correct"), bool)]
+    false_positives = []
+    false_negatives = []
+    per_case = []
+    unsupported_claims = []
+    supported_claims = 0
+    claim_count = 0
+    cases_with_claims = 0
 
+    for index, case in enumerate(cases):
+        case_supported = 0
+        case_unsupported = 0
+        if case["tool_called"]:
+            for claim in case.get("claims", []):
+                claim_count += 1
+                if claim["supported_by_context"]:
+                    supported_claims += 1
+                    case_supported += 1
+                else:
+                    case_unsupported += 1
+                    unsupported_claims.append(
+                        {
+                            "case_index": index,
+                            "case_id": _case_id(case, index),
+                            "query": case["query"],
+                            "claim": claim["text"],
+                        }
+                    )
+            if case.get("claims"):
+                cases_with_claims += 1
+
+        if not case["expected_tool_use"] and case["tool_called"]:
+            false_positives.append(
+                {
+                    "case_index": index,
+                    "case_id": _case_id(case, index),
+                    "query": case["query"],
+                    "answer": case["answer"],
+                }
+            )
+        if case["expected_tool_use"] and not case["tool_called"]:
+            false_negatives.append(
+                {
+                    "case_index": index,
+                    "case_id": _case_id(case, index),
+                    "query": case["query"],
+                    "answer": case["answer"],
+                }
+            )
+
+        per_case.append(
+            {
+                "case_index": index,
+                "case_id": _case_id(case, index),
+                "query": case["query"],
+                "expected_tool_use": case["expected_tool_use"],
+                "tool_called": case["tool_called"],
+                "tool_decision_correct": case["expected_tool_use"] == case["tool_called"],
+                "claims_supported": case_supported,
+                "claims_unsupported": case_unsupported,
+                "answer_correct": case.get("answer_correct"),
+            }
+        )
+
+    correctness_labels = [case["answer_correct"] for case in cases if isinstance(case.get("answer_correct"), bool)]
+    incorrect_cases = [
+        {
+            "case_index": index,
+            "case_id": _case_id(case, index),
+            "query": case["query"],
+            "answer": case["answer"],
+            "reference_answer": case["reference_answer"],
+        }
+        for index, case in enumerate(cases)
+        if case.get("answer_correct") is False
+    ]
+
+    unsupported = claim_count - supported_claims
     return {
         "cases_evaluated": len(cases),
         "tool_use": {
@@ -86,16 +163,22 @@ def evaluate_agent_trace(trace_path: Path | str) -> dict[str, Any]:
             "precision": tool_precision,
             "recall": tool_recall,
             "f1": tool_f1,
+            "false_positive_cases": false_positives,
+            "false_negative_cases": false_negatives,
         },
         "answer_grounding": {
-            "annotated_claims": len(claim_labels),
-            "supported_claims": supported,
+            "annotated_claims": claim_count,
+            "cases_with_claims": cases_with_claims,
+            "supported_claims": supported_claims,
             "unsupported_claims": unsupported,
-            "faithfulness": supported / len(claim_labels) if claim_labels else None,
-            "unsupported_claim_rate": unsupported / len(claim_labels) if claim_labels else None,
+            "faithfulness": supported_claims / claim_count if claim_count else None,
+            "unsupported_claim_rate": unsupported / claim_count if claim_count else None,
+            "unsupported_claim_details": unsupported_claims,
         },
         "answer_correctness": {
             "annotated_answers": len(correctness_labels),
             "accuracy": sum(correctness_labels) / len(correctness_labels) if correctness_labels else None,
+            "incorrect_cases": incorrect_cases,
         },
+        "per_case": per_case,
     }

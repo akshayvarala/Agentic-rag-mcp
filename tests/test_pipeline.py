@@ -116,6 +116,18 @@ class TestRAGPipeline:
         assert result["status"] == "success"
         assert result["chunks"] > 0
 
+    def test_reingest_replaces_prior_chunks(self, pipeline, tmp_path):
+        input_file = tmp_path / "input" / "test.txt"
+        input_file.parent.mkdir()
+        input_file.write_text("Test content")
+        output_dir = tmp_path / "output"
+
+        pipeline.ingest(input_file, output_dir)
+        first_count = pipeline._vector_store.count()
+        pipeline.ingest(input_file, output_dir)
+
+        assert pipeline._vector_store.count() == first_count
+
     def test_search(self, pipeline, tmp_path):
         input_file = tmp_path / "input" / "test.txt"
         input_file.parent.mkdir()
@@ -126,6 +138,37 @@ class TestRAGPipeline:
         result = pipeline.search("test query")
         assert "chunks" in result
         assert "query" in result
+        assert result["status"] == "ok"
+        assert result["abstained"] is False
+        assert result["top_score"] == 0.95
+
+    def test_search_abstains_below_threshold(self, pipeline):
+        from rag.config import Settings
+
+        pipeline._settings = Settings(retrieval_min_score=0.96)
+        pipeline._initialized = True
+        pipeline._vector_store.upsert(
+            ["1"], [[1.0, 0.0, 0.0]], ["text"], [{"source_document": "a.txt"}]
+        )
+
+        result = pipeline.search("query")
+
+        assert result["status"] == "below_threshold"
+        assert result["abstained"] is True
+        assert result["chunks"] == []
+        assert result["top_score"] == 0.95
+        assert result["min_score"] == 0.96
+
+    def test_search_min_score_override(self, pipeline):
+        pipeline._initialized = True
+        pipeline._vector_store.upsert(
+            ["1"], [[1.0, 0.0, 0.0]], ["text"], [{"source_document": "a.txt"}]
+        )
+
+        result = pipeline.search("query", min_score=0.99)
+
+        assert result["status"] == "below_threshold"
+        assert result["chunks"] == []
 
     def test_status(self, pipeline):
         status = pipeline.status()

@@ -84,6 +84,13 @@ class Settings(BaseSettings):
         description="Sentence Transformers model ID or local path used by cross_encoder reranking",
     )
     reranker_candidates: int = Field(default=3, description="Candidate multiplier for reranking (fetched = top_k * n)")
+    retrieval_min_score: float | None = Field(
+        default=None,
+        description=(
+            "Optional dense cosine-similarity floor. Searches abstain with no chunks "
+            "when the best candidate is below this value."
+        ),
+    )
 
     # MCP server settings
     mcp_host: str = Field(default="127.0.0.1", description="MCP server host")

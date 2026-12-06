@@ -40,8 +40,34 @@ def build_pipeline() -> RAGPipeline:
     )
 
 
+def _write_json(path: str | None, result: object) -> None:
+    if not path:
+        return
+    output = Path(path)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(result, indent=2, default=str), encoding="utf-8")
+
+
+def _apply_gates(result: dict, gate_specs: list[str]) -> bool:
+    from rag.gates import check_gates
+
+    if not gate_specs:
+        return True
+    report = check_gates(result, gate_specs)
+    result["gates"] = report
+    return bool(report["passed"])
+
+
+def _finish(result: dict, args: argparse.Namespace) -> None:
+    gates_passed = _apply_gates(result, getattr(args, "gate", []) or [])
+    _write_json(getattr(args, "output", None), result)
+    print(json.dumps(result, indent=2, default=str))
+    if not gates_passed:
+        print("Quality gate failed", file=sys.stderr)
+        sys.exit(2)
+
+
 def cmd_ingest(args: argparse.Namespace) -> None:
-    settings = get_settings()
     pipeline = build_pipeline()
     input_path = Path(args.path)
     result = pipeline.ingest(input_path)
@@ -59,7 +85,12 @@ def cmd_search(args: argparse.Namespace) -> None:
     if args.no_rerank:
         pipeline.set_reranker(None)
 
-    result = pipeline.search(args.query, top_k=args.top_k, filters=filters or None)
+    result = pipeline.search(
+        args.query,
+        top_k=args.top_k,
+        filters=filters or None,
+        min_score=args.min_score,
+    )
     print(json.dumps(result, indent=2, default=str))
 
 
@@ -86,15 +117,70 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
     if args.no_rerank:
         pipeline.set_reranker(None)
 
-    result = evaluate(pipeline, Path(args.fixture), top_k=args.top_k)
-    print(json.dumps(result, indent=2, default=str))
+    result = evaluate(
+        pipeline,
+        Path(args.fixture),
+        top_k=args.top_k,
+        min_score=args.min_score,
+        passage_overlap=args.passage_overlap,
+    )
+    _finish(result, args)
 
 
 def cmd_evaluate_agent(args: argparse.Namespace) -> None:
     from rag.agent_evaluation import evaluate_agent_trace
 
     result = evaluate_agent_trace(Path(args.trace))
+    _finish(result, args)
+
+
+def cmd_calibrate(args: argparse.Namespace) -> None:
+    from rag.calibration import calibrate_threshold, format_calibration_summary
+
+    pipeline = build_pipeline()
+    # The gate uses dense similarity before reranking; skip reranking work here.
+    pipeline.set_reranker(None)
+
+    result = calibrate_threshold(pipeline, Path(args.fixture), top_k=args.top_k)
+    _write_json(args.output, result)
     print(json.dumps(result, indent=2, default=str))
+    print(format_calibration_summary(result), file=sys.stderr)
+
+
+def cmd_compare(args: argparse.Namespace) -> None:
+    from rag.benchmark import compare_rerankers, render_markdown
+
+    rerankers = [name.strip() for name in args.rerankers.split(",") if name.strip()]
+    unknown = set(rerankers) - {"dense", "keyword", "cross_encoder"}
+    if unknown:
+        raise SystemExit(f"Unknown reranker(s): {', '.join(sorted(unknown))}")
+
+    pipeline = build_pipeline()
+    result = compare_rerankers(
+        pipeline,
+        Path(args.fixture),
+        top_k=args.top_k,
+        min_score=args.min_score,
+        passage_overlap=args.passage_overlap,
+        rerankers=rerankers,
+        cross_encoder_model=args.cross_encoder_model,
+        device=args.device,
+        candidate_multiplier=args.candidates,
+    )
+    if args.report:
+        report = Path(args.report)
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(render_markdown(result), encoding="utf-8")
+    _finish(result, args)
+
+
+def cmd_validate_fixture(args: argparse.Namespace) -> None:
+    from rag.fixture_validation import validate_fixture
+
+    result = validate_fixture(Path(args.fixture), args.documents_dir)
+    print(json.dumps(result, indent=2, default=str))
+    if not result["valid"]:
+        sys.exit(1)
 
 
 def cmd_models(args: argparse.Namespace) -> None:
@@ -132,6 +218,12 @@ def main() -> None:
     p_search.add_argument("--top-k", type=int, default=10, help="Number of results")
     p_search.add_argument("--document-id", help="Filter by document ID")
     p_search.add_argument("--file-type", help="Filter by file type")
+    p_search.add_argument(
+        "--min-score",
+        type=float,
+        default=None,
+        help="Dense cosine-similarity floor; below it the search abstains",
+    )
     p_search.add_argument("--no-rerank", action="store_true", help="Disable reranking for this search")
     p_search.set_defaults(func=cmd_search)
 
@@ -145,9 +237,24 @@ def main() -> None:
     p_models = subparsers.add_parser("models", help="List available embedding models")
     p_models.set_defaults(func=cmd_models)
 
-    p_eval = subparsers.add_parser("evaluate", help="Evaluate retrieval accuracy against a fixture")
+    p_eval = subparsers.add_parser("evaluate", help="Evaluate retrieval against a fixture")
     p_eval.add_argument("fixture", help="Path to JSON fixture (see evaluation module docstring)")
     p_eval.add_argument("--top-k", type=int, default=10, help="Number of results to evaluate")
+    p_eval.add_argument("--min-score", type=float, default=None, help="Dense cosine-similarity floor")
+    p_eval.add_argument(
+        "--passage-overlap",
+        type=float,
+        default=0.5,
+        help="Fraction of a labeled passage a chunk must cover (default: 0.5)",
+    )
+    p_eval.add_argument(
+        "--gate",
+        action="append",
+        default=[],
+        metavar="METRIC>=VALUE",
+        help="Fail with exit code 2 when a metric gate fails; repeat for multiple gates",
+    )
+    p_eval.add_argument("--output", help="Write the full JSON result to this path")
     p_eval.add_argument("--no-rerank", action="store_true", help="Disable reranking for this evaluation")
     p_eval.set_defaults(func=cmd_evaluate)
 
@@ -156,7 +263,72 @@ def main() -> None:
         help="Evaluate harness MCP decisions and annotated answer grounding from a JSON trace",
     )
     p_agent_eval.add_argument("trace", help="Path to a JSON trace with human-reviewed labels")
+    p_agent_eval.add_argument(
+        "--gate",
+        action="append",
+        default=[],
+        metavar="METRIC>=VALUE",
+        help="Fail with exit code 2 when a metric gate fails; repeat for multiple gates",
+    )
+    p_agent_eval.add_argument("--output", help="Write the full JSON result to this path")
     p_agent_eval.set_defaults(func=cmd_evaluate_agent)
+
+    p_calibrate = subparsers.add_parser(
+        "calibrate-threshold",
+        help="Measure a dense-score threshold for answerable versus unanswerable queries",
+    )
+    p_calibrate.add_argument("fixture", help="Fixture containing answerable and unanswerable queries")
+    p_calibrate.add_argument("--top-k", type=int, default=10, help="Number of candidates to inspect")
+    p_calibrate.add_argument("--output", help="Write the full JSON result to this path")
+    p_calibrate.set_defaults(func=cmd_calibrate)
+
+    p_compare = subparsers.add_parser(
+        "compare",
+        help="Compare dense, keyword, and CrossEncoder retrieval on one fixture and index",
+    )
+    p_compare.add_argument("fixture", help="Path to a JSON query fixture")
+    p_compare.add_argument("--top-k", type=int, default=5, help="Number of results for each configuration")
+    p_compare.add_argument("--min-score", type=float, default=None, help="Dense cosine-similarity floor")
+    p_compare.add_argument(
+        "--passage-overlap",
+        type=float,
+        default=0.5,
+        help="Fraction of a labeled passage a chunk must cover (default: 0.5)",
+    )
+    p_compare.add_argument(
+        "--rerankers",
+        default="dense,keyword,cross_encoder",
+        help="Comma-separated configurations to run",
+    )
+    p_compare.add_argument(
+        "--cross-encoder-model",
+        default="cross-encoder/ms-marco-MiniLM-L6-v2",
+        help="Sentence Transformers CrossEncoder model",
+    )
+    p_compare.add_argument("--device", default=None, help="CrossEncoder device (cpu, cuda, mps)")
+    p_compare.add_argument("--candidates", type=int, default=None, help="Candidate multiplier")
+    p_compare.add_argument("--report", help="Write a Markdown report to this path")
+    p_compare.add_argument("--output", help="Write the full JSON result to this path")
+    p_compare.add_argument(
+        "--gate",
+        action="append",
+        default=[],
+        metavar="METRIC>=VALUE",
+        help="Fail with exit code 2 when a metric gate fails; repeat for multiple gates",
+    )
+    p_compare.set_defaults(func=cmd_compare)
+
+    p_validate = subparsers.add_parser(
+        "validate-fixture",
+        help="Validate fixture labels, and span/quote alignment against normalized documents",
+    )
+    p_validate.add_argument("fixture", help="Path to a JSON query fixture")
+    p_validate.add_argument(
+        "--documents-dir",
+        default=None,
+        help="Directory containing the normalized Markdown documents referenced by labels",
+    )
+    p_validate.set_defaults(func=cmd_validate_fixture)
 
     p_serve = subparsers.add_parser("serve", help="Start MCP server")
     p_serve.set_defaults(func=cmd_serve)

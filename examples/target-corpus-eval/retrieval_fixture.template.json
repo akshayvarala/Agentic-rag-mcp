@@ -1,0 +1,61 @@
+{
+  "schema_version": 2,
+  "description": "Template for target-corpus retrieval labels. Replace every placeholder value. Spans refer to the normalized Markdown that ingestion chunks.",
+  "queries": [
+    {
+      "id": "dev-001",
+      "query": "Replace with a realistic question whose answer is in the indexed documents.",
+      "category": "fact_lookup",
+      "answerable": true,
+      "relevant_documents": [
+        "source-document.ext"
+      ],
+      "relevant_passages": [
+        {
+          "document": "source-document.ext",
+          "normalized_document": "normalized/source-document/source-document.md",
+          "start_char": 0,
+          "end_char": 100,
+          "quote": "Exact supporting text from the normalized Markdown.",
+          "why": "Explain why this passage answers the query."
+        }
+      ]
+    },
+    {
+      "id": "dev-002",
+      "query": "Replace with a question that needs evidence from more than one passage.",
+      "category": "multi_passage",
+      "answerable": true,
+      "relevant_documents": [
+        "source-document.ext"
+      ],
+      "relevant_passages": [
+        {
+          "document": "source-document.ext",
+          "normalized_document": "normalized/source-document/source-document.md",
+          "start_char": 200,
+          "end_char": 320,
+          "quote": "First required passage.",
+          "why": "This passage supplies the first part of the answer."
+        },
+        {
+          "document": "source-document.ext",
+          "normalized_document": "normalized/source-document/source-document.md",
+          "start_char": 500,
+          "end_char": 640,
+          "quote": "Second required passage.",
+          "why": "This passage supplies the second part of the answer."
+        }
+      ]
+    },
+    {
+      "id": "dev-003",
+      "query": "Replace with a realistic question whose evidence is absent from the indexed collection.",
+      "category": "unanswerable",
+      "answerable": false,
+      "relevant_documents": [],
+      "relevant_passages": [],
+      "why_unanswerable": "State why no indexed document can answer this question."
+    }
+  ]
+}
