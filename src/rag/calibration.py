@@ -80,7 +80,7 @@ def _threshold_metrics(
 def calibrate_threshold(
     pipeline: Any,
     fixture_path: Path | str,
-    top_k: int = 10,
+    top_k: int = 5,
 ) -> dict[str, Any]:
     """Measure threshold behavior on answerable and unanswerable queries.
 

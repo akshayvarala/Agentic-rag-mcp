@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "run_date": "2026-12-06",
+  "documents": [
+    {
+      "kind": "locally_supplied_pdf",
+      "title": "Recommendation Systems (Chapter 9)",
+      "distributed": false,
+      "source_sha256": "537774bab73cfd33e2f9eae5ab04f7730b2ff5062ac04378588ee238cb5d191c",
+      "normalized_filename": "course_l03_recommendation_system_reading.txt",
+      "normalized_bytes": 90393,
+      "normalized_sha256": "398ba163f8ff23e5615cd36412ca6bb74357e7cd4477bb4e718802fc1a255e09",
+      "extraction": "pdftotext -enc UTF-8 -layout -nopgbrk"
+    },
+    {
+      "kind": "locally_supplied_pdf",
+      "title": "Finding Similar Items (Chapter 3)",
+      "distributed": false,
+      "source_sha256": "9c014bc3d1b4b221068c24ba9aa9ac42a283033487048e9148d33c5a2fe73da6",
+      "normalized_filename": "course_l04_finding_similar_items_reading.txt",
+      "normalized_bytes": 148740,
+      "normalized_sha256": "242bf42aed7d5ca5f0047f5cbe26d6dd446fe7541665f20064e875abc00cb157",
+      "extraction": "pdftotext -enc UTF-8 -layout -nopgbrk"
+    },
+    {
+      "kind": "project_gutenberg",
+      "ebook_id": "11",
+      "title": "Alice's Adventures in Wonderland",
+      "url": "https://www.gutenberg.org/cache/epub/11/pg11.txt",
+      "normalized_filename": "gutenberg_11_alice_adventures_in_wonderland.txt",
+      "normalized_bytes": 151095,
+      "normalized_sha256": "b44b499274ef98e0bc12c190ee08d9c63480b7c96946101a540a0cb24b3a944c"
+    },
+    {
+      "kind": "project_gutenberg",
+      "ebook_id": "1342",
+      "title": "Pride and Prejudice",
+      "url": "https://www.gutenberg.org/cache/epub/1342/pg1342.txt",
+      "normalized_filename": "gutenberg_1342_pride_and_prejudice.txt",
+      "normalized_bytes": 737914,
+      "normalized_sha256": "ec5006ab5edb21cf0ee304712665ef03a8a96bc5ef2e8bb70877dca86973d79c"
+    },
+    {
+      "kind": "project_gutenberg",
+      "ebook_id": "1400",
+      "title": "Great Expectations",
+      "url": "https://www.gutenberg.org/cache/epub/1400/pg1400.txt",
+      "normalized_filename": "gutenberg_1400_great_expectations.txt",
+      "normalized_bytes": 1018009,
+      "normalized_sha256": "b8ed36381a778163bb64691e827e629dbccead1f978f66a2d033e1a018a5a3cf"
+    },
+    {
+      "kind": "project_gutenberg",
+      "ebook_id": "1661",
+      "title": "The Adventures of Sherlock Holmes",
+      "url": "https://www.gutenberg.org/cache/epub/1661/pg1661.txt",
+      "normalized_filename": "gutenberg_1661_adventures_of_sherlock_holmes.txt",
+      "normalized_bytes": 575794,
+      "normalized_sha256": "a4866cc751985c68a8dec9753cc5afc4f5c7da0332f1be320e053ae8d19a7c71"
+    },
+    {
+      "kind": "project_gutenberg",
+      "ebook_id": "174",
+      "title": "The Picture of Dorian Gray",
+      "url": "https://www.gutenberg.org/cache/epub/174/pg174.txt",
+      "normalized_filename": "gutenberg_174_picture_of_dorian_gray.txt",
+      "normalized_bytes": 437456,
+      "normalized_sha256": "aa8346331b9532dab86d8ab25a4a4ad598dc1c79e7ec2ed66157db9881861236"
+    },
+    {
+      "kind": "project_gutenberg",
+      "ebook_id": "2701",
+      "title": "Moby-Dick; or, The Whale",
+      "url": "https://www.gutenberg.org/cache/epub/2701/pg2701.txt",
+      "normalized_filename": "gutenberg_2701_moby_dick.txt",
+      "normalized_bytes": 1234542,
+      "normalized_sha256": "b8d4a465cfb1eb0c7c8a3bd597f0af7666d00caa5d3a40aa52f7af9819e31d7b"
+    },
+    {
+      "kind": "project_gutenberg",
+      "ebook_id": "345",
+      "title": "Dracula",
+      "url": "https://www.gutenberg.org/cache/epub/345/pg345.txt",
+      "normalized_filename": "gutenberg_345_dracula.txt",
+      "normalized_bytes": 855074,
+      "normalized_sha256": "27ff3ad852dccfe9edc06a56b7f5936520148f66bf358ab2e229a576cd076c1b"
+    },
+    {
+      "kind": "project_gutenberg",
+      "ebook_id": "35",
+      "title": "The Time Machine",
+      "url": "https://www.gutenberg.org/cache/epub/35/pg35.txt",
+      "normalized_filename": "gutenberg_35_the_time_machine.txt",
+      "normalized_bytes": 181475,
+      "normalized_sha256": "694d1369ab9bd8399dbb37e676b74e55cd058790551546eae7c55d54f608a952"
+    },
+    {
+      "kind": "project_gutenberg",
+      "ebook_id": "74",
+      "title": "The Adventures of Tom Sawyer",
+      "url": "https://www.gutenberg.org/cache/epub/74/pg74.txt",
+      "normalized_filename": "gutenberg_74_adventures_of_tom_sawyer.txt",
+      "normalized_bytes": 405626,
+      "normalized_sha256": "1dade7b8e9e86fae3dd0173c058501c07881229b824f23947641ec099482d3ef"
+    },
+    {
+      "kind": "project_gutenberg",
+      "ebook_id": "76",
+      "title": "Adventures of Huckleberry Finn",
+      "url": "https://www.gutenberg.org/cache/epub/76/pg76.txt",
+      "normalized_filename": "gutenberg_76_adventures_of_huckleberry_finn.txt",
+      "normalized_bytes": 590657,
+      "normalized_sha256": "8c3f8b1b64e9d4390411b5df69b26246560a3c42a7d264deb8f1f91929b7fd4c"
+    },
+    {
+      "kind": "project_gutenberg",
+      "ebook_id": "84",
+      "title": "Frankenstein; or, The Modern Prometheus",
+      "url": "https://www.gutenberg.org/cache/epub/84/pg84.txt",
+      "normalized_filename": "gutenberg_84_frankenstein.txt",
+      "normalized_bytes": 421536,
+      "normalized_sha256": "bde72e6909fb0caebf375b81f7a63140d2b6ffab49a473c670a498dee96934a8"
+    },
+    {
+      "kind": "project_gutenberg",
+      "ebook_id": "98",
+      "title": "A Tale of Two Cities",
+      "url": "https://www.gutenberg.org/cache/epub/98/pg98.txt",
+      "normalized_filename": "gutenberg_98_a_tale_of_two_cities.txt",
+      "normalized_bytes": 771503,
+      "normalized_sha256": "d614b101548dd9271afa7f63f0899640cf0b91ccf3daae0ac46e5bf09d62105c"
+    }
+  ]
+}

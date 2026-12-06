@@ -29,7 +29,7 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "query": {"type": "string", "description": "Search query"},
-                "top_k": {"type": "integer", "default": 10, "description": "Number of results"},
+                "top_k": {"type": "integer", "default": 5, "description": "Number of results (default: 5)"},
                 "document_id": {"type": "string", "description": "Filter by document ID"},
                 "file_type": {"type": "string", "description": "Filter by file type"},
                 "source": {"type": "string", "description": "Filter by source file"},
@@ -78,7 +78,7 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "fixture_path": {"type": "string", "description": "Relative path to a query/relevance fixture inside the allowed input directory"},
-                "top_k": {"type": "integer", "default": 10, "description": "Number of results to evaluate"},
+                "top_k": {"type": "integer", "default": 5, "description": "Number of results to evaluate (default: 5)"},
                 "min_score": {
                     "type": "number",
                     "description": "Optional dense cosine-similarity floor for abstention testing",

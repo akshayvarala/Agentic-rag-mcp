@@ -215,7 +215,7 @@ def main() -> None:
 
     p_search = subparsers.add_parser("search", help="Search for relevant chunks")
     p_search.add_argument("query", help="Search query")
-    p_search.add_argument("--top-k", type=int, default=10, help="Number of results")
+    p_search.add_argument("--top-k", type=int, default=5, help="Number of results (default: 5)")
     p_search.add_argument("--document-id", help="Filter by document ID")
     p_search.add_argument("--file-type", help="Filter by file type")
     p_search.add_argument(
@@ -239,7 +239,7 @@ def main() -> None:
 
     p_eval = subparsers.add_parser("evaluate", help="Evaluate retrieval against a fixture")
     p_eval.add_argument("fixture", help="Path to JSON fixture (see evaluation module docstring)")
-    p_eval.add_argument("--top-k", type=int, default=10, help="Number of results to evaluate")
+    p_eval.add_argument("--top-k", type=int, default=5, help="Number of results to evaluate (default: 5)")
     p_eval.add_argument("--min-score", type=float, default=None, help="Dense cosine-similarity floor")
     p_eval.add_argument(
         "--passage-overlap",
@@ -278,7 +278,7 @@ def main() -> None:
         help="Measure a dense-score threshold for answerable versus unanswerable queries",
     )
     p_calibrate.add_argument("fixture", help="Fixture containing answerable and unanswerable queries")
-    p_calibrate.add_argument("--top-k", type=int, default=10, help="Number of candidates to inspect")
+    p_calibrate.add_argument("--top-k", type=int, default=5, help="Number of candidates to inspect (default: 5)")
     p_calibrate.add_argument("--output", help="Write the full JSON result to this path")
     p_calibrate.set_defaults(func=cmd_calibrate)
 

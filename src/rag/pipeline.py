@@ -134,7 +134,7 @@ class RAGPipeline:
     def search(
         self,
         query: str,
-        top_k: int = 10,
+        top_k: int = 5,
         filters: dict[str, Any] | None = None,
         min_score: float | None = None,
     ) -> dict[str, Any]:

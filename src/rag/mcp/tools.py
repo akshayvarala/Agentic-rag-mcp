@@ -22,7 +22,7 @@ class RAGTools:
         validate_file_size(resolved)
         return self._pipeline.ingest(resolved)
 
-    def search(self, query: str, top_k: int = 10, document_id: str | None = None, file_type: str | None = None, source: str | None = None, min_score: float | None = None) -> dict[str, Any]:
+    def search(self, query: str, top_k: int = 5, document_id: str | None = None, file_type: str | None = None, source: str | None = None, min_score: float | None = None) -> dict[str, Any]:
         log.info("MCP tool: search(%s, top_k=%d, min_score=%s)", query[:80], top_k, min_score)
         validate_query(query)
 
@@ -54,7 +54,7 @@ class RAGTools:
             return {"error": "document_id cannot be empty"}
         return self._pipeline.delete(document_id)
 
-    def evaluate(self, fixture_path: str, top_k: int = 10, min_score: float | None = None) -> dict[str, Any]:
+    def evaluate(self, fixture_path: str, top_k: int = 5, min_score: float | None = None) -> dict[str, Any]:
         log.info("MCP tool: evaluate(%s, top_k=%d, min_score=%s)", fixture_path, top_k, min_score)
         resolved = validate_path(fixture_path, self._allowed_input_dir)
         return evaluate(self._pipeline, resolved, top_k=top_k, min_score=min_score)

@@ -358,7 +358,7 @@ def _accepted(result: dict[str, Any]) -> bool:
 def evaluate(
     pipeline: Any,
     fixture_path: Path | str,
-    top_k: int = 10,
+    top_k: int = 5,
     min_score: float | None = None,
     passage_overlap: float = DEFAULT_PASSAGE_OVERLAP,
 ) -> dict[str, Any]:

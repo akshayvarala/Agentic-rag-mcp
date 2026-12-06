@@ -7,7 +7,7 @@ Local-first RAG **retrieval engine** built as a plugin for agentic environments 
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 [![MCP](https://img.shields.io/badge/MCP-2.x-green.svg)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-112%20passing-brightgreen.svg)](#testing)
+[![Tests](https://img.shields.io/badge/tests-124%20passing-brightgreen.svg)](#testing)
 
 ## Why
 
@@ -105,8 +105,8 @@ model generates the answer. Tool availability does not mean every request should
 
 | Tool | Description |
 |------|-------------|
-| `rag.search(query, top_k, document_id?, file_type?, source?, min_score?)` | **Primary tool.** Ranked chunks with scores + metadata. Returns `status`, `abstained`, `top_score`, and `min_score`; `chunks` is empty below the dense-score floor |
-| `rag.evaluate(fixture_path, top_k?, min_score?)` | Retrieval evaluation with document, passage, and abstention metrics |
+| `rag.search(query, top_k=5, document_id?, file_type?, source?, min_score?)` | **Primary tool.** Returns up to 5 ranked chunks by default; `top_k` is configurable. Results include `status`, `abstained`, `top_score`, and `min_score`; `chunks` is empty below the dense-score floor |
+| `rag.evaluate(fixture_path, top_k=5, min_score?)` | Retrieval evaluation with document, passage, and abstention metrics; uses the same default `top_k=5` |
 | `rag.ingest(relative_path)` | Convert → chunk → embed → store. Sandboxed to `ALLOWED_INPUT_DIR` |
 | `rag.get_chunk(chunk_id)` | Full chunk text + metadata for evidence inspection |
 | `rag.status()` | Models, collection stats, config |
@@ -259,6 +259,12 @@ fixture and collection. It records document and passage metrics, per-query failu
 reranker until target-corpus held-out results justify a change. CrossEncoder scores are ranking
 signals, not calibrated confidence values; the first use downloads the model if it is not cached.
 
+The retrieval APIs and CLI default to **top-k=5**, selected as a precision/recall compromise in an
+exploratory 47-query, 14-document sweep. The [large-corpus results](examples/large-corpus-benchmark/RESULTS.md)
+show the measured tradeoff and limitations; choose a different `k` explicitly when a use case
+prioritizes recall or has a different context budget. This exploratory corpus does not replace
+held-out target-corpus evaluation.
+
 ### Regression gates
 
 Add gates after recording a stable baseline. Gates fail with exit code 2, and missing or renamed
@@ -370,7 +376,7 @@ Key design decisions:
 
 ```bash
 PYTHONPATH=src python -m pytest tests/ -q
-# 112 passed
+# 124 passed
 ```
 
 Covers: chunking (including stable IDs), converters, embeddings, vector store,

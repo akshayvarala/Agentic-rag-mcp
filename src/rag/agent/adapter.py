@@ -23,7 +23,7 @@ class RAGAgent:
         self._initialized = True
         log.info("RAGAgent initialized")
 
-    def search(self, query: str, top_k: int = 10, **filters: Any) -> dict[str, Any]:
+    def search(self, query: str, top_k: int = 5, **filters: Any) -> dict[str, Any]:
         self.initialize()
         return self._tools.search(query, top_k=top_k, **filters)
 
