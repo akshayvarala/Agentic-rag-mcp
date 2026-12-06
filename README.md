@@ -193,6 +193,10 @@ The second command uses the configured reranker. Set `RAG_RERANKER_TYPE=cross_en
 measure the learned reranker. The first use downloads the model if it is not cached; subsequent
 inference is local. CrossEncoder scores are ranking signals, not calibrated confidence values.
 
+The repository includes a small source-linked [public document benchmark](examples/public-doc-benchmark/)
+with 16 labeled retrieval queries. Its [recorded results](examples/public-doc-benchmark/RESULTS.md)
+show a sample comparison only; they do not predict performance on another document collection.
+
 ## Harness and answer evaluation
 
 The MCP server deliberately does not generate answers or decide whether to call itself. To
@@ -216,6 +220,7 @@ Trace format:
       "tool_called": true,
       "retrieved_contexts": ["Returns are accepted within 30 days."],
       "answer": "The return window is 30 days.",
+      "reference_answer": "Items can be returned within 30 days.",
       "answer_correct": true,
       "claims": [
         {"text": "The return window is 30 days.", "supported_by_context": true}
@@ -227,6 +232,7 @@ Trace format:
       "tool_called": false,
       "retrieved_contexts": [],
       "answer": "4",
+      "reference_answer": "4",
       "answer_correct": true,
       "claims": []
     }

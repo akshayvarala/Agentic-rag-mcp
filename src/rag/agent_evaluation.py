@@ -26,6 +26,8 @@ def load_agent_trace(path: Path | str) -> list[dict[str, Any]]:
             raise ValueError(f"Trace case #{index} expected_tool_use and tool_called must be booleans")
         if not isinstance(case.get("answer"), str):
             raise ValueError(f"Trace case #{index} answer must be a string")
+        if not isinstance(case.get("reference_answer"), str):
+            raise ValueError(f"Trace case #{index} reference_answer must be a string")
         if not isinstance(case.get("retrieved_contexts"), list) or not all(
             isinstance(context, str) for context in case["retrieved_contexts"]
         ):

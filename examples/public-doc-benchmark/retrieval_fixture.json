@@ -1,0 +1,20 @@
+{
+  "queries": [
+    {"query": "Who decides whether an available MCP tool should be called for a request?", "relevant_documents": ["mcp_tools.md"]},
+    {"query": "How does an MCP client invoke a server tool?", "relevant_documents": ["mcp_tools.md"]},
+    {"query": "What should a RAG harness do when retrieved passages do not support its answer?", "relevant_documents": ["mcp_tools.md"]},
+    {"query": "What payload data can Qdrant store together with vectors?", "relevant_documents": ["qdrant_filtering.md"]},
+    {"query": "What does must mean in Qdrant payload filters?", "relevant_documents": ["qdrant_filtering.md"]},
+    {"query": "Which payload condition expresses alternatives in Qdrant?", "relevant_documents": ["qdrant_filtering.md"]},
+    {"query": "Why should filter indexes be created before Qdrant ingestion?", "relevant_documents": ["qdrant_filtering.md"]},
+    {"query": "How should a Qdrant score threshold be selected?", "relevant_documents": ["qdrant_search.md"]},
+    {"query": "Does a vector similarity score prove that a generated answer is correct?", "relevant_documents": ["qdrant_search.md"]},
+    {"query": "For cosine similarity, do larger Qdrant scores mean closer vectors?", "relevant_documents": ["qdrant_search.md"]},
+    {"query": "Why use a CrossEncoder after retrieving vector search candidates?", "relevant_documents": ["cross_encoder.md"]},
+    {"query": "Does a CrossEncoder precompute embeddings for each candidate passage?", "relevant_documents": ["cross_encoder.md"]},
+    {"query": "Which small model is documented for passage reranking?", "relevant_documents": ["cross_encoder.md"]},
+    {"query": "What does faithfulness measure for a RAG response?", "relevant_documents": ["ragas_faithfulness.md"]},
+    {"query": "Can a retrieval-only MCP server compute answer faithfulness without the harness response?", "relevant_documents": ["ragas_faithfulness.md"]},
+    {"query": "How does answer correctness differ from faithfulness to retrieved context?", "relevant_documents": ["ragas_faithfulness.md"]}
+  ]
+}
