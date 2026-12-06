@@ -9,11 +9,12 @@ Fixture schema (JSON):
     }
 
 Metrics (documented in the module docstring and README):
-  - precision@k: distinct relevant documents retrieved in top-k / k
+  - precision@k: relevant distinct documents retrieved in the top-k chunks /
+                 distinct documents returned in those chunks
   - recall@k:    distinct relevant documents retrieved in top-k / total distinct
                relevant documents expected for the query
-  - MRR:         mean reciprocal rank of the first relevant document in the
-               ranked list (0 when nothing relevant appears)
+  - MRR:         mean reciprocal rank of the first relevant distinct document
+                 in the ranked list (0 when nothing relevant appears)
 """
 
 import json
@@ -61,6 +62,9 @@ def evaluate(pipeline: Any, fixture_path: Path | str, top_k: int = 10) -> dict[s
     reranker configuration as normal searches (the pipeline's own), unless the
     caller disables reranking via the CLI/MCP toggle.
     """
+    if top_k <= 0:
+        raise ValueError("top_k must be a positive integer")
+
     fixture = load_fixture(Path(fixture_path))
 
     per_query: list[dict[str, Any]] = []
@@ -77,18 +81,18 @@ def evaluate(pipeline: Any, fixture_path: Path | str, top_k: int = 10) -> dict[s
         seen: set[str] = set()
         first_rank = None
 
-        for idx, chunk in enumerate(result["chunks"], start=1):
+        for chunk in result["chunks"]:
             doc = _normalize_doc_name(chunk.get("metadata", {}).get("source_document", ""))
             if not doc:
                 continue
-            if first_rank is None and doc in relevant:
-                first_rank = idx
             if doc not in seen:
                 seen.add(doc)
                 ranked_docs.append(doc)
+                if first_rank is None and doc in relevant:
+                    first_rank = len(ranked_docs)
 
         hits = sum(1 for d in seen if d in relevant)
-        precision = hits / top_k
+        precision = hits / len(ranked_docs) if ranked_docs else 0.0
         recall = hits / len(relevant)
         mrr = 1.0 / first_rank if first_rank else 0.0
 

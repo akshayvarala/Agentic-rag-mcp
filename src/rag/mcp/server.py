@@ -18,7 +18,12 @@ log = get_logger("mcp.server")
 TOOLS = [
     types.Tool(
         name="rag.search",
-        description="Search for relevant document chunks. Agent uses its own model to generate answers from these chunks.",
+        description=(
+            "Optional retrieval tool for questions that need information from documents indexed in this local RAG store. "
+            "The harness decides whether to call it: skip it when the question can be answered without those documents. "
+            "Returns ranked evidence chunks only; it does not generate or verify an answer. "
+            "If no returned chunk supports the question, do not treat the results as evidence."
+        ),
         inputSchema={
             "type": "object",
             "properties": {

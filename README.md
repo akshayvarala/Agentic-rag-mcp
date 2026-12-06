@@ -94,6 +94,12 @@ PYTHONPATH=src python -m rag.cli serve
 
 ## MCP Tools
 
+The harness decides whether document retrieval is needed for each user request. When the
+answer does not depend on indexed documents, it can answer directly without calling this
+server. When it does need local evidence, it can call `rag.search` and optionally use
+`rag.get_chunk` to inspect a returned chunk. This server retrieves evidence; the harness's
+model generates the answer. Tool availability does not mean every request should use it.
+
 | Tool | Description |
 |------|-------------|
 | `rag.search(query, top_k, document_id?, file_type?, source?)` | **Primary tool.** Ranked chunks with scores + metadata |
@@ -163,10 +169,21 @@ python -m rag.cli evaluate fixture.json --top-k 5
 ```
 
 or via the MCP tool `rag.evaluate(fixture_path, top_k?)`.
-Metrics reported per query and in aggregate: **precision@k** (distinct relevant documents in the top-k ÷ k),
-**recall@k** (distinct relevant documents retrieved ÷ total distinct relevant expected), and
-**mean reciprocal rank (MRR)** of the first relevant document. Relevance is matched by the
-`source_document` metadata on each returned chunk (case-insensitive).
+Metrics reported per query and in aggregate: document-level **precision@k** (relevant distinct
+documents divided by distinct documents returned in the top-k chunks), **recall@k** (distinct
+relevant documents retrieved divided by total distinct relevant expected), and **mean reciprocal
+rank (MRR)** of the first relevant distinct document. Relevance is matched by the
+`source_document` metadata on each returned chunk (case-insensitive); a document's rank is its
+first position among the distinct returned documents.
+
+This fixture evaluation measures **retrieval only**. It does not run a harness model, measure
+whether the harness correctly chose to call MCP, or determine whether a generated answer is
+faithful to retrieved evidence. To evaluate those behaviors, run a separate end-to-end set
+through the target harness and record (1) whether the question requires indexed documents,
+(2) whether the harness called retrieval when appropriate, (3) the returned evidence, and
+(4) the final answer. Compare the answer with trusted references and check each factual claim
+against the returned evidence; inspect a sample manually because automatic faithfulness scores
+are estimates, not proof of factuality.
 
 ## Architecture
 
@@ -191,7 +208,7 @@ src/rag/
 
 Key design decisions:
 
-1. **Retrieval-only** — saves ~559MB vs loading a second LLM; avoids model confusion.
+1. **On-demand retrieval-only** — the harness can skip MCP for questions that do not need indexed documents; when called, this server returns evidence and leaves generation to the harness.
 2. **Instruction-aware embeddings** — `embed_documents()` and `embed_query()` use different prefixes; never treat them identically.
 3. **Separate search/inspect** — `rag.search` finds, `rag.get_chunk` reads deeply.
 4. **MCP-first** — no REST layer; agents consume tools directly.
